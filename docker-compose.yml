@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:18.7
+    container_name: event-management-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: event_db
+      POSTGRES_USER: event_user
+      POSTGRES_PASSWORD: event_password
+      TZ: Europe/Warsaw
+    ports:
+      - "15432:5432"
+    volumes:
+      - event_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U event_user -d event_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  event_postgres_data:

@@ -1,0 +1,16 @@
+
+target/
+.idea/
+.vscode/
+*.iml
+*.log
+
+.env
+.env.*
+!.env.example
+
+application-local.yml
+application-local.properties
+
+.DS_Store
+Thumbs.db
