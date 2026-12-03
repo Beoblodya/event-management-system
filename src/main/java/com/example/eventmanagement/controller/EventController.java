@@ -98,6 +98,7 @@ public class EventController {
         return eventService.addTicketType(id, request);
     }
 
+    // Delete event
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {

@@ -20,6 +20,7 @@ public class RegistrationController {
         this.registrationService = registrationService;
     }
 
+    //Register
     @PostMapping("/api/events/{eventId}/registrations")
     @ResponseStatus(HttpStatus.CREATED)
     public RegistrationResponse register(
@@ -28,11 +29,13 @@ public class RegistrationController {
         return registrationService.register(eventId, request);
     }
 
+    //Get registration by id
     @GetMapping("/api/registrations/{id}")
     public RegistrationDetailsResponse getById(@PathVariable Long id) {
         return registrationService.getById(id);
     }
 
+    //Get all registrations
     @GetMapping("/api/registrations")
     public List<RegistrationDetailsResponse> findAll(
             @RequestParam(required = false) Long eventId,
@@ -41,6 +44,7 @@ public class RegistrationController {
         return registrationService.findAll(eventId, participantId, status);
     }
 
+    //Cancel registration
     @PostMapping("/api/registrations/{id}/cancel")
     public RegistrationDetailsResponse cancel(@PathVariable Long id) {
         return registrationService.cancel(id);

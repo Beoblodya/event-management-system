@@ -18,6 +18,7 @@ public class ParticipantController {
         this.participantService = participantService;
     }
 
+    //Create participant
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ParticipantResponse create(
@@ -25,6 +26,7 @@ public class ParticipantController {
         return participantService.create(request);
     }
 
+    //Get participant by id
     @GetMapping("/{id}")
     public ParticipantResponse getById(@PathVariable Long id) {
         return participantService.getById(id);

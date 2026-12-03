@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: event_db
       POSTGRES_USER: event_user
-      POSTGRES_PASSWORD: event_password
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
       TZ: Europe/Warsaw
     ports:
       - "15432:5432"
