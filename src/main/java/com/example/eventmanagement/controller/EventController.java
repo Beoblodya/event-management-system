@@ -89,6 +89,10 @@ public class EventController {
         return eventService.cancel(id);
     }
 
+    // Complete event
+    @PostMapping("/{id}/complete")
+    public EventResponse complete(@PathVariable Long id) { return eventService.complete(id); }
+
     // Add ticket type to event
     @PostMapping("/{id}/ticket-types")
     @ResponseStatus(HttpStatus.CREATED)

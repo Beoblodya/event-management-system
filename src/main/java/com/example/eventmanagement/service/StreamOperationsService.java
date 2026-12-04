@@ -19,10 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-/**
- * Educational examples of Java Stream API and Optional over data loaded by JPA.
- * For very large tables, use database-side filtering/aggregation instead of loading all rows.
- */
+
 @Service
 @Transactional(readOnly = true)
 public class StreamOperationsService {
@@ -32,76 +29,84 @@ public class StreamOperationsService {
     private final TicketRepository ticketRepository;
 
     public StreamOperationsService(
-        EventRepository eventRepository,
-        RegistrationRepository registrationRepository,
-        TicketRepository ticketRepository
+            EventRepository eventRepository,
+            RegistrationRepository registrationRepository,
+            TicketRepository ticketRepository
     ) {
         this.eventRepository = eventRepository;
         this.registrationRepository = registrationRepository;
         this.ticketRepository = ticketRepository;
     }
 
-    /** Stream API: filter published future events and sort them by start date. */
+    /**
+     * Stream API: получает опубликованные мероприятия, которые ещё не начались,
+     * фильтрует их и сортирует по дате начала. toList() — терминальная операция.
+     */
     public List<Event> getUpcomingEvents() {
         LocalDateTime now = LocalDateTime.now();
+        // stream() создаёт поток; filter() — промежуточная операция, оставляющая только нужные элементы.
         return eventRepository.findAll().stream()
-            .filter(event -> event.getStatus() == EventStatus.PUBLISHED)
-            .filter(event -> event.getStartDate().isAfter(now))
-            .sorted(Comparator.comparing(Event::getStartDate))
-            .toList();
+                .filter(event -> event.getStatus() == EventStatus.PUBLISHED)
+                .filter(event -> event.getStartDate().isAfter(now))
+                // sorted() сортирует поток; toList() завершает обработку и собирает результат в List.
+                .sorted(Comparator.comparing(Event::getStartDate))
+                .toList();
     }
 
-    /** Stream API: combine optional date and venue filters, then sort by start date. */
+    /** Stream API: применяет необязательные фильтры по датам и площадке, затем сортирует результат. */
     public List<Event> filterEvents(
-        LocalDateTime dateFrom,
-        LocalDateTime dateTo,
-        Long venueId
+            LocalDateTime dateFrom,
+            LocalDateTime dateTo,
+            Long venueId
     ) {
+        // Каждый filter() — промежуточная операция: null означает, что соответствующий фильтр не задан.
         return eventRepository.findAll().stream()
-            .filter(event -> dateFrom == null || !event.getStartDate().isBefore(dateFrom))
-            .filter(event -> dateTo == null || !event.getStartDate().isAfter(dateTo))
-            .filter(event -> venueId == null || event.getVenue().getId().equals(venueId))
-            .sorted(Comparator.comparing(Event::getStartDate))
-            .toList();
+                .filter(event -> dateFrom == null || !event.getStartDate().isBefore(dateFrom))
+                .filter(event -> dateTo == null || !event.getStartDate().isAfter(dateTo))
+                .filter(event -> venueId == null || event.getVenue().getId().equals(venueId))
+                .sorted(Comparator.comparing(Event::getStartDate))
+                .toList();
     }
 
-    /** Optional: absence is represented explicitly instead of returning null. */
+    /** Optional: отсутствие не возвращает null. */
     public Optional<Ticket> findTicket(String code) {
         return ticketRepository.findByCode(code);
     }
 
-    /** Stream API + grouping/aggregation: number of registrations per status. */
+    /** groupingBy() группирует регистрации по статусу, counting() считает элементы в каждой группе. */
     public Map<RegistrationStatus, Long> groupRegistrationsByStatus() {
         return registrationRepository.findAll().stream()
-            .collect(Collectors.groupingBy(
-                Registration::getStatus,
-                Collectors.counting()
-            ));
+                .collect(Collectors.groupingBy(
+                        Registration::getStatus,
+                        Collectors.counting()
+                ));
     }
 
-    /** Stream API + grouping/aggregation: number of registrations per event ID. */
+    /** groupingBy() группирует регистрации по ID мероприятия, counting() считает регистрации в группе. */
     public Map<Long, Long> groupRegistrationsByEvent() {
         return registrationRepository.findAll().stream()
-            .collect(Collectors.groupingBy(
-                registration -> registration.getEvent().getId(),
-                Collectors.counting()
-            ));
+                .collect(Collectors.groupingBy(
+                        registration -> registration.getEvent().getId(),
+                        Collectors.counting()
+                ));
     }
 
-    /** Count distinct participants registered for one event. */
+    /** map() извлекает ID участников, distinct() убирает повторы, count() возвращает число уникальных ID. */
     public long countUniqueParticipants(Long eventId) {
+        // map() преобразует Registration в ID участника; distinct() и count() дают число уникальных участников.
         return registrationRepository.findAllByEvent_IdOrderByCreatedAtDesc(eventId).stream()
-            .map(registration -> registration.getParticipant().getId())
-            .distinct()
-            .count();
+                .map(registration -> registration.getParticipant().getId())
+                .distinct()
+                .count();
     }
 
-    /** Sum ticket prices for confirmed and attended registrations; cancelled/created are excluded. */
+    /** filter() оставляет оплачиваемые статусы, map() извлекает цену, reduce() суммирует цены. */
     public BigDecimal calculateRevenue(Long eventId) {
+        // reduce() — терминальная операция: складывает BigDecimal, начиная с BigDecimal.ZERO.
         return registrationRepository.findAllByEvent_IdOrderByCreatedAtDesc(eventId).stream()
-            .filter(registration -> registration.getStatus() == RegistrationStatus.CONFIRMED
-                || registration.getStatus() == RegistrationStatus.ATTENDED)
-            .map(Registration::getPriceAtRegistration)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .filter(registration -> registration.getStatus() == RegistrationStatus.CONFIRMED
+                        || registration.getStatus() == RegistrationStatus.ATTENDED)
+                .map(Registration::getPriceAtRegistration)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }

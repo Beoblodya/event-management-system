@@ -121,6 +121,17 @@ public class EventService {
     }
 
     @Transactional
+    public EventResponse complete(Long id) {
+        Event event = getLockedEvent(id);
+        try {
+            event.complete();
+        } catch (IllegalStateException ex) {
+            throw new InvalidEventStateException(ex.getMessage());
+        }
+        return toResponse(event);
+    }
+
+    @Transactional
     public TicketTypeResponse addTicketType(Long eventId, CreateTicketTypeRequest request) {
         Event event = getLockedEvent(eventId);
         if (event.getStatus() != EventStatus.DRAFT) {
